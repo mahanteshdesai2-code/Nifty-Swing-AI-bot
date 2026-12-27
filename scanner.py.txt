@@ -1,0 +1,43 @@
+At line:2 char:1
++ from textblob import TextBlob
++ ~~~~
+The 'from' keyword is not supported in this version of the language.
+At line:11 char:18
++     "RELIANCE.NS": "Reliance Industries reports record profits.",
++                  ~
+Unexpected token ':' in expression or statement.
+At line:18 char:4
++ for stock in watchlist:
++    ~
+Missing opening '(' after keyword 'for'.
+At line:21 char:31
++         df = yf.download(stock, period="6mo", interval="1d")
++                               ~
+Missing argument in parameter list.
+At line:30 char:44
++         headline = news_simulator.get(stock, "No news.")
++                                            ~
+Missing argument in parameter list.
+At line:35 char:11
++         if prev['SMA_20'] <= prev['SMA_50'] and latest['SMA_20'] > la ...
++           ~
+Missing '(' after 'if' in if statement.
+At line:35 char:27
++         if prev['SMA_20'] <= prev['SMA_50'] and latest['SMA_20'] > la ...
++                           ~
+The '<' operator is reserved for future use.
+At line:39 char:11
++         if signal == "BUY":
++           ~
+Missing '(' after 'if' in if statement.
+At line:45 char:58
++             max_shares = int((CAPITAL * RISK_PER_TRADE) / risk_per_sh ...
++                                                          ~
+You must provide a value expression following the '/' operator.
+At line:45 char:59
++ ...         max_shares = int((CAPITAL * RISK_PER_TRADE) / risk_per_share)
++                                                           ~~~~~~~~~~~~~~
+Unexpected token 'risk_per_share' in expression or statement.
+Not all parse errors were reported.  Correct the reported errors and try again.
+    + CategoryInfo          : ParserError: (:) [], ParentContainsErrorRecordException
+    + FullyQualifiedErrorId : ReservedKeywordNotAllowed
