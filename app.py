@@ -4,8 +4,8 @@ import pandas as pd
 import requests
 
 # --- TELEGRAM CONFIGURATION ---
-TELEGRAM_TOKEN = "PASTE_YOUR_TOKEN_HERE"
-CHAT_ID = "PASTE_YOUR_CHAT_ID_HERE"
+TELEGRAM_TOKEN = "API:9143355999:AAEzwVm0DMMwru7Y6piQ27p0r3aoq_iUiWs"
+CHAT_ID = "634500518"
 
 def send_telegram_alert(message):
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
