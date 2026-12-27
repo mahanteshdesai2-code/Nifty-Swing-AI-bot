@@ -5,7 +5,7 @@ import requests
 
 # --- TELEGRAM CONFIGURATION ---
 # Make sure there are NO spaces inside these quotes!
-TELEGRAM_TOKEN = "API:9143355999:AAEzwVm0DMMwru7Y6piQ27p0r3aoq_iUiWs"
+TELEGRAM_TOKEN = "API:9143355999:AAEzwVmODMMwru7Y6piQ27pOr3aoq_iUiWs"
 CHAT_ID = "634500518"
 
 def send_telegram_alert(message):
