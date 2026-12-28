@@ -12,7 +12,7 @@ CHAT_ID = "634500518"
 
 def send_telegram_alert(message):
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-    payload = {'chat_id': CHAT_ID, 'text': message}
+    payload = {'chat_id': CHAT_ID, '634500518': message}
     try:
         response = requests.post(url, json=payload)
         if response.status_code != 200:
@@ -48,7 +48,7 @@ if st.sidebar.button("🔍 Run Autopilot Scan"):
             # 3. Autopilot Logic (Golden Cross = Strong Buy)
             signal = "HOLD ⏸️"
             if prev['SMA_20'] <= prev['SMA_50'] and latest['SMA_20'] > latest['SMA_50']:
-                signal = "🟢 STRONG BUY"
+                signal = "HOLD ⏸️"
             elif latest['Close'] < latest['SMA_50']:
                 signal = "🔴 BEARISH"
 
