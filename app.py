@@ -46,7 +46,7 @@ if st.sidebar.button("🔍 Run Autopilot Scan"):
             prev = df.iloc[-2]
             
             # 3. Autopilot Logic (Golden Cross = Strong Buy)
-            signal = "HOLD ⏸️"
+            signal = "🟢 STRONG BUY"
             if prev['SMA_20'] <= prev['SMA_50'] and latest['SMA_20'] > latest['SMA_50']:
                 signal = "HOLD ⏸️"
             elif latest['Close'] < latest['SMA_50']:
@@ -60,14 +60,14 @@ if st.sidebar.button("🔍 Run Autopilot Scan"):
             st.line_chart(df[['Close', 'SMA_20', 'SMA_50']])
 
             # 5. Send Telegram Alert ONLY if it's a Strong Buy
-            if signal == "🟢 STRONG BUY":
-                msg = f"🚀 AUTOPILOT ALERT: {selected_stock} triggered a STRONG BUY (Golden Cross)! Current Price: ₹{latest['Close']:.2f}"
-                if send_telegram_alert(msg):
-                    st.success("✅ Alert sent to your Telegram!")
-                else:
-                    st.warning("⚠️ Failed to send alert. Check your Token/Chat ID above.")
-            else:
-                st.info("ℹ️ No strong signal detected. Bot is standing by.")
+            if signal ==             # ... (keep the top part of the code exactly as it is) ...
+            
+            st.line_chart(df[['Close', 'SMA_20', 'SMA_50']])
 
-        except Exception as e:
-            st.error(f"❌ System Error: {e}")
+            # --- GUARANTEED TEST ALERT ---
+            msg = f"🚀 TEST SUCCESS: My135Bot is LIVE! Stock: {selected_stock}, Price: ₹{latest['Close']:.2f}"
+            
+            if send_telegram_alert(msg):
+                st.success("✅ Alert sent to your Telegram successfully!")
+            else:
+                st.warning("⚠️ Failed to send alert.")
