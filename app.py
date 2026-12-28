@@ -8,6 +8,33 @@ from textblob import TextBlob
 TELEGRAM_TOKEN = "9143355999:AAEzwVmODMMwru7Y6piQ27pOr3aoq_iUiWs"
 CHAT_ID = "9203582309"
 
+# --- 📊 NIFTY 200 STOCK LIST ---
+NIFTY_200 = [
+    "RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "INFY.NS", "ICICIBANK.NS", "HINDUNILVR.NS", 
+    "SBIN.NS", "BHARTIARTL.NS", "ITC.NS", "KOTAKBANK.NS", "LT.NS", "AXISBANK.NS", 
+    "ASIANPAINT.NS", "MARUTI.NS", "SUNPHARMA.NS", "TITAN.NS", "BAJFINANCE.NS", "ULTRACEMCO.NS", 
+    "NESTLEIND.NS", "WIPRO.NS", "ONGC.NS", "POWERGRID.NS", "M&M.NS", "TATAMOTORS.NS", 
+    "JSWSTEEL.NS", "TATASTEEL.NS", "ADANIENT.NS", "ADANIPORTS.NS", "COALINDIA.NS", "NTPC.NS",
+    "GRASIM.NS", "HCLTECH.NS", "DIVISLAB.NS", "BRITANNIA.NS", "EICHERMOT.NS", "INDUSINDBK.NS",
+    "BAJAJFINSV.NS", "SHREECEM.NS", "DRREDDY.NS", "CIPLA.NS", "PIDILITIND.NS", "DABUR.NS",
+    "GODREJCP.NS", "HAVELLS.NS", "BERGEPAINT.NS", "VOLTAS.NS", "SIEMENS.NS", "ABB.NS",
+    "LUPIN.NS", "BIOCON.NS", "AUROPHARMA.NS", "TORNTPHARM.NS", "ALKEM.NS", "LAURUSLABS.NS",
+    "SYNGENE.NS", "NATCOPHARM.NS", "SANOFI.NS", "GLAND.NS", "CONCOR.NS", "DELHIVERY.NS",
+    "ZOMATO.NS", "NYKAA.NS", "POLICYBZR.NS", "IRCTC.NS", "RVNL.NS", "IREDA.NS", 
+    "SJVN.NS", "NHPC.NS", "TORNTPOWER.NS", "TATAPOWER.NS", "ADANIPOWER.NS", "SUZLON.NS", 
+    "RPOWER.NS", "VEDL.NS", "HINDALCO.NS", "NMDC.NS", "SAIL.NS", "JINDALSTEL.NS", 
+    "APLAPOLLO.NS", "RAJESHEXPO.NS", "TRENT.NS", "DMART.NS", "ZYDUSWELL.NS", "MAXHEALTH.NS", 
+    "FORTIS.NS", "APOLLOHOSP.NS", "METROPOLIS.NS", "LALPATHLAB.NS", "STARHEALTH.NS", 
+    "ICICIPRULI.NS", "SBILIFE.NS", "HDFCLIFE.NS", "BAJAJHL.NS", "MANAPPURAM.NS", "CHOLAFIN.NS", 
+    "MUTHOOTFIN.NS", "SRTRANSFIN.NS", "BAJAJHLDNG.NS", "JIOFIN.NS", "CANBK.NS", "PNB.NS", 
+    "BANKBARODA.NS", "UNIONBANK.NS", "INDIANB.NS", "FEDERALBNK.NS", "IDFCFIRSTB.NS", 
+    "BANDHANBNK.NS", "AUBANK.NS", "RBLBANK.NS", "YESBANK.NS", "IDBI.NS", "TATAELXSI.NS", 
+    "TECHM.NS", "MPHASIS.NS", "LTTS.NS", "COFORGE.NS", "PERSISTENT.NS", "TATACOMM.NS", 
+    "RAILTEL.NS", "KPITTECH.NS", "SONATSOFT.NS", "CYIENT.NS", "HAPPSTMNDS.NS", "ZENSARTECH.NS", 
+    "RAMCOCEM.NS", "ACC.NS", "AMBUJACEM.NS", "JKCEMENT.NS", "HEIDELBERG.NS", "INDIACEM.NS", 
+    "DALMIABHA.NS", "TATAELECSI.NS", "BEL.NS", "HAL.NS", "BDL.NS", "MAZDOCK.NS", "COCHINSHIP.NS"
+]
+
 def send_telegram_alert(message):
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
     payload = {'chat_id': CHAT_ID, 'text': message}
@@ -21,7 +48,13 @@ st.set_page_config(page_title="My135Bot PhD Edition", layout="wide")
 st.title("🎓 My135Bot: PhD-Level AI Trader")
 
 st.sidebar.header("Advanced Settings")
-selected_stock = st.sidebar.selectbox("Select Stock", ["RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "INFY.NS"])
+
+# Searchable Dropdown for NIFTY 200
+selected_stock = st.sidebar.selectbox(
+    "🔍 Search NIFTY 200 Stock", 
+    options=NIFTY_200,
+    index=0
+)
 
 if st.sidebar.button("🧠 Run Deep Analysis"):
     with st.spinner('Running Multi-Factor AI Model...'):
