@@ -8,7 +8,7 @@ import requests
 TELEGRAM_TOKEN = "9143355999:AAEzwVmODMMwru7Y6piQ27pOr3aoq_iUiWs" 
 
 # 👇 2. Paste your Chat ID number inside the quotes
-CHAT_ID = "9143355999" 
+CHAT_ID = "9203582309" 
 
 def send_telegram_alert(message):
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
