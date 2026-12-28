@@ -3,7 +3,6 @@ import yfinance as yf
 import pandas as pd
 import requests
 from textblob import TextBlob
-import time
 
 # --- 🤖 PhD CONFIGURATION ---
 TELEGRAM_TOKEN = "9143355999:AAEzwVmODMMwru7Y6piQ27pOr3aoq_iUiWs"
@@ -45,24 +44,24 @@ def send_telegram_alert(message):
     except:
         return False
 
-st.set_page_config(page_title="My135Bot Market Scanner", layout="wide")
-st.title("🎓 My135Bot: NIFTY 200 Market Scanner")
+st.set_page_config(page_title="My135Bot Trend Scanner", layout="wide")
+st.title("🎓 My135Bot: NIFTY 200 Trend Strength Scanner")
 
-if st.button("🚀 Scan Entire NIFTY 200 for Strong Buys"):
+if st.button("🚀 Scan for Strong Uptrends"):
     progress_bar = st.progress(0)
     status_text = st.empty()
-    strong_buys = []
+    strong_trends = []
     
     total_stocks = len(NIFTY_200)
     
     for i, stock in enumerate(NIFTY_200):
         # Update Progress
         progress_bar.progress((i + 1) / total_stocks)
-        status_text.text(f"Scanning {stock}... ({i+1}/{total_stocks})")
+        status_text.text(f"Analyzing trend for {stock}... ({i+1}/{total_stocks})")
         
         try:
-            # Fetch Data (Short period for speed)
-            df = yf.download(stock, period="3mo", interval="1d", progress=False)
+            # Fetch Data
+            df = yf.download(stock, period="6mo", interval="1d", progress=False)
             if df.empty or len(df) < 50: continue
             
             if isinstance(df.columns, pd.MultiIndex):
@@ -70,38 +69,46 @@ if st.button("🚀 Scan Entire NIFTY 200 for Strong Buys"):
             
             df.dropna(inplace=True)
             
-            # Quick Indicators
+            # Indicators
             df['SMA_20'] = df['Close'].rolling(20).mean()
             df['SMA_50'] = df['Close'].rolling(50).mean()
             
             latest = df.iloc[-1]
-            prev = df.iloc[-2]
             
-            # Logic: Golden Cross + Price above SMA 50
-            if prev['SMA_20'] <= prev['SMA_50'] and latest['SMA_20'] > latest['SMA_50']:
-                strong_buys.append({
+            # TREND STRENGTH LOGIC:
+            # 1. Price is above SMA 20 (Short term strength)
+            # 2. SMA 20 is above SMA 50 (Long term strength)
+            if latest['Close'] > latest['SMA_20'] and latest['SMA_20'] > latest['SMA_50']:
+                
+                # Calculate how far price is from SMA 20 (Momentum)
+                momentum = ((latest['Close'] - latest['SMA_20']) / latest['SMA_20']) * 100
+                
+                strong_trends.append({
                     "Stock": stock,
                     "Price": f"₹{latest['Close']:.2f}",
-                    "SMA_20": f"{latest['SMA_20']:.2f}",
-                    "SMA_50": f"{latest['SMA_50']:.2f}"
+                    "Momentum": f"{momentum:.2f}%",
+                    "Trend": "STRONG UPTREND"
                 })
                 
         except:
-            continue # Skip if data fails
+            continue
 
     status_text.text("✅ Scan Complete!")
     
+    # Sort by Momentum (Highest first)
+    strong_trends.sort(key=lambda x: float(x['Momentum'].replace('%','')), reverse=True)
+
     # Display Results
-    if strong_buys:
-        st.success(f"Found {len(strong_buys)} Strong Buy Opportunities!")
-        st.dataframe(pd.DataFrame(strong_buys))
+    if strong_trends:
+        st.success(f"Found {len(strong_trends)} Stocks in Strong Uptrend!")
+        st.dataframe(pd.DataFrame(strong_trends))
         
-        # Send Telegram Summary
-        msg = f"🎓 MARKET SCAN REPORT:\nFound {len(strong_buys)} Strong Buys in NIFTY 200.\n\n"
-        for item in strong_buys[:5]: # Only send top 5 to keep message short
-            msg += f"🟢 {item['Stock']} @ {item['Price']}\n"
+        # Send Telegram Summary (Top 5)
+        msg = f"🎓 TREND SCAN REPORT:\nFound {len(strong_trends)} stocks in strong uptrend.\n\nTop 5 Momentum:\n"
+        for item in strong_trends[:5]:
+            msg += f"🚀 {item['Stock']} @ {item['Price']} (Mom: {item['Momentum']})\n"
         
         if send_telegram_alert(msg):
-            st.info("Summary sent to Telegram!")
+            st.info("Top 5 Trends sent to Telegram!")
     else:
-        st.warning("No Strong Buy signals found in the current market conditions.")
+        st.warning("No stocks are currently showing a strong aligned uptrend.")
