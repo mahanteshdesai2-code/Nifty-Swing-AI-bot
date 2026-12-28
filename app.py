@@ -3,6 +3,7 @@ import yfinance as yf
 import pandas as pd
 import requests
 from textblob import TextBlob
+import time
 
 # --- 🤖 PhD CONFIGURATION ---
 TELEGRAM_TOKEN = "9143355999:AAEzwVmODMMwru7Y6piQ27pOr3aoq_iUiWs"
@@ -44,88 +45,63 @@ def send_telegram_alert(message):
     except:
         return False
 
-st.set_page_config(page_title="My135Bot PhD Edition", layout="wide")
-st.title("🎓 My135Bot: PhD-Level AI Trader")
+st.set_page_config(page_title="My135Bot Market Scanner", layout="wide")
+st.title("🎓 My135Bot: NIFTY 200 Market Scanner")
 
-st.sidebar.header("Advanced Settings")
-
-# Searchable Dropdown for NIFTY 200
-selected_stock = st.sidebar.selectbox(
-    "🔍 Search NIFTY 200 Stock", 
-    options=NIFTY_200,
-    index=0
-)
-
-if st.sidebar.button("🧠 Run Deep Analysis"):
-    with st.spinner('Running Multi-Factor AI Model...'):
+if st.button("🚀 Scan Entire NIFTY 200 for Strong Buys"):
+    progress_bar = st.progress(0)
+    status_text = st.empty()
+    strong_buys = []
+    
+    total_stocks = len(NIFTY_200)
+    
+    for i, stock in enumerate(NIFTY_200):
+        # Update Progress
+        progress_bar.progress((i + 1) / total_stocks)
+        status_text.text(f"Scanning {stock}... ({i+1}/{total_stocks})")
+        
         try:
-            # 1. Fetch Data
-            df = yf.download(selected_stock, period="1y", interval="1d")
+            # Fetch Data (Short period for speed)
+            df = yf.download(stock, period="3mo", interval="1d", progress=False)
+            if df.empty or len(df) < 50: continue
+            
             if isinstance(df.columns, pd.MultiIndex):
                 df.columns = df.columns.get_level_values(0)
             
-            # Drop any rows with missing data to prevent errors
             df.dropna(inplace=True)
-
-            # 2. Technical Indicators (The "Quant" Part)
-            df['SMA_20'] = df['Close'].rolling(20).mean()
-            df['SMA_50'] = df['Close'].rolling(50).mean() 
             
-            # RSI Calculation
-            delta = df['Close'].diff()
-            gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
-            loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
-            rs = gain / loss
-            df['RSI'] = 100 - (100 / (1 + rs))
+            # Quick Indicators
+            df['SMA_20'] = df['Close'].rolling(20).mean()
+            df['SMA_50'] = df['Close'].rolling(50).mean()
             
             latest = df.iloc[-1]
+            prev = df.iloc[-2]
             
-            # 3. AI Sentiment Simulation (The "NLP" Part)
-            headlines = [
-                f"{selected_stock} shows strong momentum in today's session.",
-                "Market analysts remain bullish on the sector.",
-                "Global tech trends favor Indian stocks."
-            ]
-            avg_sentiment = sum(TextBlob(h).sentiment.polarity for h in headlines) / len(headlines)
-            
-            # 4. PhD-Level Scoring Logic
-            score = 50 # Start at neutral
-            
-            # Technical Points
-            if latest['SMA_20'] > latest['SMA_50']: 
-                score += 20
-            if latest['RSI'] < 30: 
-                score += 15 # Oversold bounce potential
-            if latest['RSI'] > 70: 
-                score -= 15 # Overbought risk
-            
-            # Sentiment Points
-            score += (avg_sentiment * 20)
-            
-            # Final Decision
-            signal = "HOLD ⏸️"
-            if score >= 80: 
-                signal = "🟢 STRONG BUY (High Confidence)"
-            elif score <= 20: 
-                signal = "🔴 STRONG SELL"
-            
-            # 5. Dashboard Display
-            col1, col2, col3 = st.columns(3)
-            col1.metric("Price", f"₹{latest['Close']:.2f}")
-            col2.metric("AI Confidence", f"{score:.1f}%")
-            col3.metric("Signal", signal)
-            
-            st.line_chart(df[['Close', 'SMA_20', 'SMA_50']])
-            
-            # 6. Alert
-            if "STRONG BUY" in signal:
-                msg = f"🎓 PhD ALERT: {selected_stock} has a {score:.1f}% AI Confidence Score! Price: ₹{latest['Close']:.2f}"
-                if send_telegram_alert(msg):
-                    st.success("Alert sent to Telegram!")
-                else:
-                    st.warning("Failed to send alert.")
-            else:
-                st.info(f"ℹ️ Analysis complete. Confidence: {score:.1f}%")
+            # Logic: Golden Cross + Price above SMA 50
+            if prev['SMA_20'] <= prev['SMA_50'] and latest['SMA_20'] > latest['SMA_50']:
+                strong_buys.append({
+                    "Stock": stock,
+                    "Price": f"₹{latest['Close']:.2f}",
+                    "SMA_20": f"{latest['SMA_20']:.2f}",
+                    "SMA_50": f"{latest['SMA_50']:.2f}"
+                })
+                
+        except:
+            continue # Skip if data fails
 
-        except Exception as e:
-            st.error(f"❌ System Error: {e}")
+    status_text.text("✅ Scan Complete!")
+    
+    # Display Results
+    if strong_buys:
+        st.success(f"Found {len(strong_buys)} Strong Buy Opportunities!")
+        st.dataframe(pd.DataFrame(strong_buys))
+        
+        # Send Telegram Summary
+        msg = f"🎓 MARKET SCAN REPORT:\nFound {len(strong_buys)} Strong Buys in NIFTY 200.\n\n"
+        for item in strong_buys[:5]: # Only send top 5 to keep message short
+            msg += f"🟢 {item['Stock']} @ {item['Price']}\n"
+        
+        if send_telegram_alert(msg):
+            st.info("Summary sent to Telegram!")
+    else:
+        st.warning("No Strong Buy signals found in the current market conditions.")
