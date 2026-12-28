@@ -12,7 +12,7 @@ CHAT_ID = "634500518"
 
 def send_telegram_alert(message):
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-    payload = {'chat_id': CHAT_ID, '634500518': message}
+    payload = {'chat_id': CHAT_ID, 'text': message}
     try:
         response = requests.post(url, json=payload)
         if response.status_code != 200:
@@ -31,7 +31,7 @@ st.sidebar.header("Autopilot Settings")
 selected_stock = st.sidebar.selectbox("Select Stock", ["RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "INFY.NS"])
 
 if st.sidebar.button("🔍 Run Autopilot Scan"):
-    with st.spinner('Scanning market data and AI sentiment...'):
+    with st.spinner('Scanning market data...'):
         try:
             # 1. Fetch Data
             df = yf.download(selected_stock, period="6mo", interval="1d")
@@ -43,31 +43,21 @@ if st.sidebar.button("🔍 Run Autopilot Scan"):
             df['SMA_50'] = df['Close'].rolling(50).mean()
             
             latest = df.iloc[-1]
-            prev = df.iloc[-2]
             
-            # 3. Autopilot Logic (Golden Cross = Strong Buy)
-            signal = "🟢 STRONG BUY"
-            if prev['SMA_20'] <= prev['SMA_50'] and latest['SMA_20'] > latest['SMA_50']:
-                signal = "HOLD ⏸️"
-            elif latest['Close'] < latest['SMA_50']:
-                signal = "🔴 BEARISH"
-
-            # 4. Display Dashboard
+            # 3. Display Dashboard
             col1, col2 = st.columns(2)
             col1.metric("Current Price", f"₹{latest['Close']:.2f}")
-            col2.metric("Autopilot Signal", signal)
+            col2.metric("Status", "Active")
             
             st.line_chart(df[['Close', 'SMA_20', 'SMA_50']])
 
-            # 5. Send Telegram Alert ONLY if it's a Strong Buy
-            if signal ==             # ... (keep the top part of the code exactly as it is) ...
-            
-            st.line_chart(df[['Close', 'SMA_20', 'SMA_50']])
-
-            # --- GUARANTEED TEST ALERT ---
+            # 4. GUARANTEED TEST ALERT
             msg = f"🚀 TEST SUCCESS: My135Bot is LIVE! Stock: {selected_stock}, Price: ₹{latest['Close']:.2f}"
             
             if send_telegram_alert(msg):
                 st.success("✅ Alert sent to your Telegram successfully!")
             else:
                 st.warning("⚠️ Failed to send alert.")
+
+        except Exception as e:
+            st.error(f"❌ System Error: {e}")
