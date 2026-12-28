@@ -36,7 +36,7 @@ if st.sidebar.button("🧠 Run Deep Analysis"):
 
             # 2. Technical Indicators (The "Quant" Part)
             df['SMA_20'] = df['Close'].rolling(20).mean()
-            df['SMA_50'] = df['Close'].rolling(50).mean() # <-- FIXED: Added SMA_50
+            df['SMA_50'] = df['Close'].rolling(50).mean() 
             
             # RSI Calculation
             delta = df['Close'].diff()
@@ -59,4 +59,40 @@ if st.sidebar.button("🧠 Run Deep Analysis"):
             score = 50 # Start at neutral
             
             # Technical Points
-            if latest['SMA_20'] > latest['SMA_50
+            if latest['SMA_20'] > latest['SMA_50']: 
+                score += 20
+            if latest['RSI'] < 30: 
+                score += 15 # Oversold bounce potential
+            if latest['RSI'] > 70: 
+                score -= 15 # Overbought risk
+            
+            # Sentiment Points
+            score += (avg_sentiment * 20)
+            
+            # Final Decision
+            signal = "HOLD ⏸️"
+            if score >= 80: 
+                signal = "🟢 STRONG BUY (High Confidence)"
+            elif score <= 20: 
+                signal = "🔴 STRONG SELL"
+            
+            # 5. Dashboard Display
+            col1, col2, col3 = st.columns(3)
+            col1.metric("Price", f"₹{latest['Close']:.2f}")
+            col2.metric("AI Confidence", f"{score:.1f}%")
+            col3.metric("Signal", signal)
+            
+            st.line_chart(df[['Close', 'SMA_20', 'SMA_50']])
+            
+            # 6. Alert
+            if "STRONG BUY" in signal:
+                msg = f"🎓 PhD ALERT: {selected_stock} has a {score:.1f}% AI Confidence Score! Price: ₹{latest['Close']:.2f}"
+                if send_telegram_alert(msg):
+                    st.success("Alert sent to Telegram!")
+                else:
+                    st.warning("Failed to send alert.")
+            else:
+                st.info(f"ℹ️ Analysis complete. Confidence: {score:.1f}%")
+
+        except Exception as e:
+            st.error(f"❌ System Error: {e}")
