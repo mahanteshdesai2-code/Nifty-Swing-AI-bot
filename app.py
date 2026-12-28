@@ -5,7 +5,7 @@ import requests
 
 # --- 🤖 AUTOPILOT CONFIGURATION ---
 # 👇 1. Paste your BotFather Token inside the quotes (NO extra spaces!)
-TELEGRAM_TOKEN = "API:9143355999:AAEzwVmODMMwru7Y6piQ27pOr3aoq_iUiWs" 
+TELEGRAM_TOKEN = "9143355999:AAEzwVmODMMwru7Y6piQ27pOr3aoq_iUiWs" 
 
 # 👇 2. Paste your Chat ID number inside the quotes
 CHAT_ID = "634500518" 
