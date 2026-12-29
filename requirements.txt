@@ -1,7 +1,6 @@
 streamlit
-yfinance>=0.2.38
+yfinance>=0.2.40
 pandas
 numpy
 scikit-learn
 requests
-pandas_datareader
