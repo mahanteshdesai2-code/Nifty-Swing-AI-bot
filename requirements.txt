@@ -1,6 +1,8 @@
 streamlit
 yfinance
 pandas
-textblob
-matplotlib
-python-dotenv
+numpy
+requests
+scikit-learn
+feedparser
+plotly
