@@ -13,6 +13,16 @@ warnings.filterwarnings('ignore')
 TELEGRAM_TOKEN = "9143355999:AAEzwVmODMMwru7Y6piQ27pOr3aoq_iUiWs"
 CHAT_ID = "9203582309"
 
+# --- 🌐 BROWSER SPOOFING SETUP ---
+# This makes Yahoo Finance think we are a real Chrome browser
+session = requests.Session()
+session.headers.update({
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
+    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+    'Accept-Language': 'en-US,en;q=0.5',
+    'Connection': 'keep-alive',
+})
+
 NIFTY_200 = [
     "RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "INFY.NS", "ICICIBANK.NS", "HINDUNILVR.NS", 
     "SBIN.NS", "BHARTIARTL.NS", "ITC.NS", "KOTAKBANK.NS", "LT.NS", "AXISBANK.NS", 
@@ -41,18 +51,20 @@ def send_telegram_alert(message):
 
 # ============ 🧠 ROBUST DATA FETCHER ============
 def get_stock_data(symbol, period="2y"):
-    """Fetches data with a simple, robust approach for Streamlit Cloud"""
+    """Fetches data using a spoofed browser session"""
     try:
-        df = yf.download(symbol, period=period, progress=False)
+        # Use the custom session to download data
+        df = yf.download(symbol, period=period, progress=False, session=session)
+        
         if isinstance(df.columns, pd.MultiIndex):
             df.columns = df.columns.get_level_values(0)
-        
+            
         if df.empty or len(df) < 150:
             return None
             
         df.dropna(inplace=True)
         return df
-    except Exception:
+    except Exception as e:
         return None
 
 # ============ 🧠 QUANTUM SWING ENGINE ============
@@ -75,11 +87,11 @@ def analyze_swing_opportunity(stock_symbol):
 
         is_uptrend = (latest['Close'] > latest['SMA_50']) and (latest['SMA_50'] > latest['SMA_200'])
         
-        # Pullback Logic: Price is within 3% of the 20-day average
+        # Pullback Logic
         dist_from_sma20 = abs(latest['Close'] - latest['SMA_20']) / latest['Close']
         is_pullback = dist_from_sma20 < 0.03
         
-        # Volume Logic: Today's volume is higher than the 10-day average
+        # Volume Logic
         df['Vol_SMA_10'] = df['Volume'].rolling(10).mean()
         vol_confirm = latest['Volume'] > latest['Vol_SMA_10']
 
@@ -95,7 +107,7 @@ def analyze_swing_opportunity(stock_symbol):
         df['MACD'] = exp1 - exp2
         df['Returns_5d'] = df['Close'].pct_change(5)
         
-        # Target: Will price be higher in 10 days?
+        # Target: Price higher in 10 days?
         df['Target'] = (df['Close'].shift(-10) > df['Close']).astype(int)
         
         features = ['RSI', 'MACD', 'Returns_5d', 'Vol_SMA_10']
