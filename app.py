@@ -9,11 +9,6 @@ from sklearn.preprocessing import StandardScaler
 import warnings
 warnings.filterwarnings('ignore')
 
-# --- 🤖 CRITICAL FIX: FAKE BROWSER HEADERS ---
-# This tricks Yahoo Finance into thinking we are a Chrome browser
-yf.pdr_override() # Use pandas_datareader override if available
-requests.packages.urllib3.disable_warnings()
-
 # --- 🤖 CONFIGURATION ---
 TELEGRAM_TOKEN = "9143355999:AAEzwVmODMMwru7Y6piQ27pOr3aoq_iUiWs"
 CHAT_ID = "9203582309"
@@ -46,26 +41,18 @@ def send_telegram_alert(message):
 
 # ============ 🧠 ROBUST DATA FETCHER ============
 def get_stock_data(symbol, period="2y"):
-    """Fetches data with retry logic and headers"""
+    """Fetches data with a simple, robust approach for Streamlit Cloud"""
     try:
-        ticker = yf.Ticker(symbol)
-        # Force a history call which is more reliable than download for single stocks
-        df = ticker.history(period=period)
-        
-        if df.empty:
-            return None
-            
-        # Clean up column names if they are multi-index
+        df = yf.download(symbol, period=period, progress=False)
         if isinstance(df.columns, pd.MultiIndex):
             df.columns = df.columns.get_level_values(0)
-            
-        # Ensure we have the basics
-        if 'Close' not in df.columns or 'Volume' not in df.columns:
+        
+        if df.empty or len(df) < 150:
             return None
             
         df.dropna(inplace=True)
         return df
-    except Exception as e:
+    except Exception:
         return None
 
 # ============ 🧠 QUANTUM SWING ENGINE ============
@@ -73,7 +60,7 @@ def get_stock_data(symbol, period="2y"):
 def analyze_swing_opportunity(stock_symbol):
     try:
         df = get_stock_data(stock_symbol, period="2y")
-        if df is None or len(df) < 150:
+        if df is None:
             return None
 
         latest = df.iloc[-1]
@@ -83,17 +70,16 @@ def analyze_swing_opportunity(stock_symbol):
         df['SMA_200'] = df['Close'].rolling(200).mean()
         df['SMA_20'] = df['Close'].rolling(20).mean()
         
-        # Check if SMAs are calculated (not NaN)
         if np.isnan(latest['SMA_50']) or np.isnan(latest['SMA_200']):
             return None
 
         is_uptrend = (latest['Close'] > latest['SMA_50']) and (latest['SMA_50'] > latest['SMA_200'])
         
-        # Pullback Logic
+        # Pullback Logic: Price is within 3% of the 20-day average
         dist_from_sma20 = abs(latest['Close'] - latest['SMA_20']) / latest['Close']
         is_pullback = dist_from_sma20 < 0.03
         
-        # Volume Logic
+        # Volume Logic: Today's volume is higher than the 10-day average
         df['Vol_SMA_10'] = df['Volume'].rolling(10).mean()
         vol_confirm = latest['Volume'] > latest['Vol_SMA_10']
 
@@ -109,7 +95,7 @@ def analyze_swing_opportunity(stock_symbol):
         df['MACD'] = exp1 - exp2
         df['Returns_5d'] = df['Close'].pct_change(5)
         
-        # Target: Price higher in 10 days?
+        # Target: Will price be higher in 10 days?
         df['Target'] = (df['Close'].shift(-10) > df['Close']).astype(int)
         
         features = ['RSI', 'MACD', 'Returns_5d', 'Vol_SMA_10']
@@ -158,7 +144,7 @@ def analyze_swing_opportunity(stock_symbol):
             "Volume": "Confirmed" if vol_confirm else "Weak"
         }
 
-    except Exception as e:
+    except Exception:
         return None
 
 # ============ MAIN APP ============
