@@ -4,7 +4,7 @@ import pandas as pd
 import numpy as np
 import requests
 import feedparser
-from datetime import datetime, timedelta
+from datetime import datetime
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import StandardScaler
 from sklearn.model_selection import train_test_split
@@ -102,14 +102,12 @@ def fetch_and_summarize_news(stock_symbol):
         feed = feedparser.parse(url)
         items = []
         for entry in feed.entries[:3]:
-            # Simple AI-style summarization logic
             title = entry.title
             summary = "Neutral impact on stock."
             if any(w in title.lower() for w in ['profit', 'growth', 'beat', 'rally', 'gain', 'upgrade']):
                 summary = "🟢 Positive: Likely bullish catalyst detected."
             elif any(w in title.lower() for w in ['loss', 'fall', 'crash', 'downgrade', 'penalty']):
                 summary = "🔴 Negative: Likely bearish catalyst detected."
-            
             items.append({"title": title, "link": entry.link, "summary": summary})
         return items
     except:
@@ -238,7 +236,7 @@ with tab8:
     st.header("🎮 Live Paper Trading Simulator")
     st.info("Practice trading with ₹100,000 virtual cash. No real money at risk!")
     
-    c1, c2, c3 = st.columns(3)
+    c1, c2, c3 = st.columns([2, 1, 1])
     pt_stock = c1.selectbox("Stock", NIFTY_200[:20], key="pt_stock")
     pt_shares = c2.number_input("Shares", value=10, step=1)
     
@@ -249,30 +247,44 @@ with tab8:
         live_price = live_df['Close'].iloc[-1]
         c3.metric("Live Price", f"₹{live_price:.2f}")
         
-        if st.button("🟢 BUY"):
+        if st.button("🟢 BUY NOW", use_container_width=True):
             if paper_buy(pt_stock, pt_shares, live_price):
                 st.success(f"Bought {pt_shares} shares of {pt_stock}")
                 send_telegram_alert(f"🎮 PAPER BUY: {pt_shares} {pt_stock} @ ₹{live_price:.2f}")
+                st.rerun()
             else:
                 st.error("Insufficient virtual balance!")
     except:
         st.error("Could not fetch live price.")
 
-    if st.session_state.paper_positions:
-        st.subheader("Your Open Positions")
+    st.markdown("---")
+    st.subheader("📂 Your Open Positions")
+    
+    if not st.session_state.paper_positions:
+        st.info("No open positions. Buy some stocks above!")
+    else:
         for i, pos in enumerate(st.session_state.paper_positions):
-            c1, c2, c3, c4 = st.columns([2, 1, 1, 1])
-            c1.write(f"{pos['stock']} ({pos['shares']} shares)")
-            c2.write(f"Avg: ₹{pos['buy_price']:.2f}")
-            try:
-                curr = yf.download(pos['stock'], period="1d", progress=False)['Close'].iloc[-1]
-                pnl = (curr - pos['buy_price']) * pos['shares']
-                c3.metric("Current P&L", f"₹{pnl:,.2f}", delta=f"{((curr/pos['buy_price'])-1)*100:.2f}%")
-                if c4.button("Sell", key=f"sell_{i}"):
-                    profit = paper_sell(i, curr)
-                    st.success(f"Sold! Realized P&L: ₹{profit:,.2f}")
-                    send_telegram_alert(f"🎮 PAPER SELL: {pos['stock']} | P&L: ₹{profit:,.2f}")
-                    st.rerun()
-            except: pass
+            with st.expander(f"{pos['stock']} - {pos['shares']} Shares", expanded=True):
+                c1, c2, c3, c4 = st.columns([2, 1, 1, 1])
+                c1.write(f"**Avg Buy:** ₹{pos['buy_price']:.2f}")
+                
+                try:
+                    curr_df = yf.download(pos['stock'], period="1d", progress=False)
+                    if isinstance(curr_df.columns, pd.MultiIndex): curr_df.columns = curr_df.columns.get_level_values(0)
+                    curr_price = curr_df['Close'].iloc[-1]
+                    
+                    pnl = (curr_price - pos['buy_price']) * pos['shares']
+                    pnl_pct = ((curr_price / pos['buy_price']) - 1) * 100
+                    
+                    c2.metric("Current Price", f"₹{curr_price:.2f}")
+                    c3.metric("P&L", f"₹{pnl:,.2f}", delta=f"{pnl_pct:.2f}%")
+                    
+                    if c4.button("🔴 SELL", key=f"sell_{i}", use_container_width=True):
+                        profit = paper_sell(i, curr_price)
+                        st.success(f"Sold! Realized P&L: ₹{profit:,.2f}")
+                        send_telegram_alert(f"🎮 PAPER SELL: {pos['stock']} | P&L: ₹{profit:,.2f}")
+                        st.rerun()
+                except:
+                    c2.write("Loading...")
 
 st.sidebar.info("🌌 ULTIMATE EDITION: 8 Features + Paper Trading")
