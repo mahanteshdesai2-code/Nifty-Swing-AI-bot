@@ -40,83 +40,104 @@ def send_telegram_alert(message):
     except:
         return False
 
-# ============ 🧠 QUANTUM SWING ENGINE ============
+# ============ 🧠 ROBUST QUANTUM SWING ENGINE ============
 
 def analyze_swing_opportunity(stock_symbol):
     """The Core Logic: 20-Year Experience + Quantum ML"""
     try:
-        # Fetch 2 years of data for robust ML training
+        # Fetch 2 years of data
         df = yf.download(stock_symbol, period="2y", interval="1d", progress=False)
         if isinstance(df.columns, pd.MultiIndex):
             df.columns = df.columns.get_level_values(0)
+        
+        # Drop rows with any missing data
         df.dropna(inplace=True)
         
-        if len(df) < 100:
+        if len(df) < 150: # Need enough data for 200 SMA and ML
             return None
 
         latest = df.iloc[-1]
-        prev = df.iloc[-2]
 
-        # --- 1. 20-YEAR EXPERIENCE FILTERS (The "Veteran" Logic) ---
+        # --- 1. 20-YEAR EXPERIENCE FILTERS ---
         
-        # A. Trend Alignment: Price > SMA50 > SMA200 (Long-term Uptrend)
+        # A. Trend Alignment
         df['SMA_50'] = df['Close'].rolling(50).mean()
         df['SMA_200'] = df['Close'].rolling(200).mean()
+        df['SMA_20'] = df['Close'].rolling(20).mean()
         
         is_uptrend = (latest['Close'] > latest['SMA_50']) and (latest['SMA_50'] > latest['SMA_200'])
         
-        # B. The "Pullback" Entry: Price is near SMA20 but holding SMA50
-        # This ensures we aren't buying at the absolute top
-        dist_from_sma20 = abs(latest['Close'] - df['SMA_20'].iloc[-1]) / latest['Close']
-        is_pullback = dist_from_sma20 < 0.03 # Within 3% of short-term average
+        # B. Pullback Entry (Within 3% of SMA 20)
+        dist_from_sma20 = abs(latest['Close'] - latest['SMA_20']) / latest['Close']
+        is_pullback = dist_from_sma20 < 0.03
         
-        # C. Volume Confirmation: Today's volume is higher than 10-day average
+        # C. Volume Confirmation
         df['Vol_SMA_10'] = df['Volume'].rolling(10).mean()
-        vol_confirm = latest['Volume'] > df['Vol_SMA_10'].iloc[-1]
+        vol_confirm = latest['Volume'] > latest['Vol_SMA_10']
 
-        # --- 2. QUANTUM ML PREDICTION (The "Intelligent" Logic) ---
+        # --- 2. QUANTUM ML PREDICTION ---
         
-        # Features for ML
-        df['RSI'] = 100 - (100 / (1 + (df['Close'].diff().apply(lambda x: max(x,0)).rolling(14).mean() / df['Close'].diff().apply(lambda x: abs(x)).rolling(14).mean())))
-        df['MACD'] = df['Close'].ewm(span=12).mean() - df['Close'].ewm(span=26).mean()
+        # Calculate Indicators
+        delta = df['Close'].diff()
+        gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
+        loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
+        rs = gain / loss
+        df['RSI'] = 100 - (100 / (1 + rs))
+        
+        exp1 = df['Close'].ewm(span=12).mean()
+        exp2 = df['Close'].ewm(span=26).mean()
+        df['MACD'] = exp1 - exp2
+        
         df['Returns_5d'] = df['Close'].pct_change(5)
         
-        # Target: Will price be 5% higher in 10 days?
-        df['Target'] = (df['Close'].shift(-10) / df['Close'] > 1.05).astype(int)
+        # Target: Will price be higher in 10 days?
+        df['Target'] = (df['Close'].shift(-10) > df['Close']).astype(int)
         
         features = ['RSI', 'MACD', 'Returns_5d', 'Vol_SMA_10']
-        valid_df = df.dropna(subset=['Target'] + features)
         
-        ml_confidence = 50
-        if len(valid_df) > 50:
-            X = valid_df[features]
-            y = valid_df['Target']
-            X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-            
-            scaler = StandardScaler()
-            X_train_scaled = scaler.fit_transform(X_train)
-            
-            model = RandomForestClassifier(n_estimators=100, random_state=42)
-            model.fit(X_train_scaled, y_train)
-            
-            # Predict for the latest row
-            latest_features = df[features].iloc[-1:].dropna()
-            if not latest_features.empty:
-                latest_scaled = scaler.transform(latest_features)
-                ml_confidence = model.predict_proba(latest_scaled)[0][1] * 100
+        # Prepare data for ML (drop last 10 rows because they have no 'Target' yet)
+        ml_df = df.dropna(subset=['Target'] + features).copy()
+        
+        ml_confidence = 50 # Default neutral
+        if len(ml_df) > 50:
+            try:
+                X = ml_df[features]
+                y = ml_df['Target']
+                
+                # Split
+                split_point = int(len(X) * 0.8)
+                X_train, X_test = X.iloc[:split_point], X.iloc[split_point:]
+                y_train, y_test = y.iloc[:split_point], y.iloc[split_point:]
+                
+                scaler = StandardScaler()
+                X_train_scaled = scaler.fit_transform(X_train)
+                X_test_scaled = scaler.transform(X_test)
+                
+                model = RandomForestClassifier(n_estimators=50, random_state=42)
+                model.fit(X_train_scaled, y_train)
+                
+                # Predict for the very last available row in ml_df
+                last_ml_row = ml_df[features].iloc[-1:].values
+                last_ml_scaled = scaler.transform(last_ml_row)
+                
+                proba = model.predict_proba(last_ml_scaled)[0]
+                ml_confidence = proba[1] * 100 # Probability of '1' (Up)
+                
+            except Exception as ml_err:
+                ml_confidence = 50 # Fallback if ML fails
 
         # --- 3. FINAL SWING SCORE ---
         score = 0
         if is_uptrend: score += 40
         if is_pullback: score += 30
         if vol_confirm: score += 20
-        score += (ml_confidence / 100) * 10 # Max 10 points from ML
+        score += (ml_confidence / 100) * 10 
         
         # Determine Signal
         if score >= 85:
             signal = "🟢 STRONG SWING BUY"
         elif score >= 70:
-            signal = "🟡 WATCHLIST (Potential)"
+            signal = "🟡 WATCHLIST"
         else:
             signal = "⚪ NO SETUP"
 
@@ -131,6 +152,7 @@ def analyze_swing_opportunity(stock_symbol):
         }
 
     except Exception as e:
+        # Return None silently to keep the scanner moving
         return None
 
 # ============ MAIN APP ============
@@ -149,16 +171,13 @@ with col2:
             results = []
             for stock in NIFTY_200:
                 res = analyze_swing_opportunity(stock)
-                if res and res['Score'] >= 70: # Only show high-potential setups
+                if res and res['Score'] >= 70: 
                     results.append(res)
             
-            # Sort by Score
             results.sort(key=lambda x: x['Score'], reverse=True)
             
             if results:
                 st.success(f"Found {len(results)} High-Probability Swing Setups!")
-                
-                # Display Table
                 df_res = pd.DataFrame(results)
                 df_res['Price'] = df_res['Price'].apply(lambda x: f"₹{x:.2f}")
                 df_res['Score'] = df_res['Score'].apply(lambda x: f"{x:.1f}/100")
@@ -166,13 +185,12 @@ with col2:
                 
                 st.dataframe(df_res[['Stock', 'Price', 'Signal', 'Score', 'ML_Conf', 'Trend', 'Volume']])
                 
-                # Send Top 3 to Telegram
                 top_stocks = "\n".join([f"⭐ {r['Stock']} @ ₹{r['Price']:.2f} (Score: {r['Score']:.1f})" for r in results[:3]])
                 msg = f"🌌 SWING SCAN REPORT:\nFound {len(results)} setups.\n\nTop 3 Picks:\n{top_stocks}"
                 send_telegram_alert(msg)
                 st.success("✅ Top 3 alerts sent to Telegram!")
             else:
-                st.warning("No high-probability swing setups found today. Market may be consolidating.")
+                st.warning("No high-probability swing setups found today.")
 
 st.markdown("---")
 st.subheader("🔍 Deep Dive Analysis")
@@ -186,10 +204,9 @@ if st.button("🧠 Run Quantum Deep Dive"):
             c2.metric("Swing Score", f"{res['Score']:.1f}/100")
             c3.metric("ML Confidence", f"{res['ML_Conf']:.1f}%")
             c4.metric("Trend", res['Trend'])
-            
             st.info(f"**Volume Status:** {res['Volume']} | **Price:** ₹{res['Price']:.2f}")
         else:
-            st.error("Could not analyze stock.")
+            st.error("Could not analyze stock. It may have insufficient data or be newly listed.")
 
 st.sidebar.markdown("### 🏆 World's Best Swing Bot")
 st.sidebar.caption("Built for Precision, Not Noise.")
